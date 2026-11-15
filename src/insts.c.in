@@ -138,13 +138,13 @@ define_instruction(ts)
     WR(cr, (a & b      ) != 0);
     return 0;
 }
-// NOTE: Register 003 is the stack pointer and 001 is the program counter.
+// NOTE: Register 002 is the stack pointer and 001 is the program counter.
 define_instruction(call)
-    MW32(RR(003), vm.pc+4);WR(003, RR(003)+4);WR(001, a);
+    WR(002, RR(001)+4);WR(001, a);
     return 0;
 }
 define_instruction(ret)
-    WR(003, RR(003)-4);WR(001, MR32(RR(003)));
+    WR(001, RR(002));
     return 0;
 }
 define_instruction(push)
@@ -161,6 +161,14 @@ define_instruction(lsl)
 }
 define_instruction(lsr)
     WR(cr, (u32)a>>(u32)b);
+    return 0;
+}
+define_instruction(lsli)
+    WR(cr, (u32)a<<(u32)br);
+    return 0;
+}
+define_instruction(lsri)
+    WR(cr, (u32)a>>(u32)br);
     return 0;
 }
 define_instruction(andi)

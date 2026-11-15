@@ -63,6 +63,8 @@ AsmInst asm_instructions[] = { // Terminated with (AsmInst) {0, 0, NULL}
     { OP_POP,   INST_NOARG, "pop"   },
     { OP_LSL,   0,          "lsl"   },
     { OP_LSR,   0,          "lsr"   },
+    { OP_LSLI,  INST_2IMM,  "lsli"  },
+    { OP_LSRI,  INST_2IMM,  "lsri"  },
     { OP_ANDI,  INST_2IMM,  "andi"  },
     { OP_ORI,   INST_2IMM,  "ori"   },
     { OP_DEBUG, INST_STND,  "debug" },

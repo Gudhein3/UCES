@@ -7,7 +7,8 @@ all: bin/build/uces-emu bin/build/uces-asm
 install: all
 # TODO: Add ability to change the installation prefix
 # ~/.local/bin is just my favorite path for my user binaries
-	cp bin/build/uces-emu bin/build/uces-asm ~/.local/bin
+	cp bin/build/uces-emu ~/.local/bin/uemu
+	cp bin/build/uces-asm ~/.local/bin/uasm
 
 test: all
 	cd tests && ../bin/build/uces-asm asm test.ubc test.bin

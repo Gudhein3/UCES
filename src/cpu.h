@@ -59,6 +59,8 @@ typedef enum {
     OP_POP   = 0x29,
     OP_LSL   = 0x2A,
     OP_LSR   = 0x2B,
+    OP_LSLI  = 0xE8,
+    OP_LSRI  = 0xE9,
     OP_ANDI  = 0xEA,
     OP_ORI   = 0xEB,
     OP_DEBUG = 0xEC,

@@ -25,7 +25,7 @@ Function body:
   mv fp sp
   pop fp
   pop ra
-  mv ra pc
+  ret
 
 MMIO devices should use range from 0x7FE00000 to 0x7FFFFFFF (inclusively)
 All address ranges below are inclusive.

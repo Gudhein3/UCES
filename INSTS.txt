@@ -74,8 +74,9 @@ TSBI  - 0x22             ; WR(cr, (a & (1<<br)) != 0)
 TSI   - 0x23             ; WR(cr, (a & br     ) != 0)
 TSB   - 0x24             ; WR(cr, (a & (1<<b) ) != 0)
 TS    - 0x25             ; WR(cr, (a & b      ) != 0)
-CALL  - 0x26             ; MW32(RR(sp), RR(pc)+4);WR(sp, RR(sp)+4);WR(pc, a)
-RET   - 0x27             ; WR(sp, RR(sp)-4);WR(pc, MR32(RR(sp)))
+CALL  - 0x26             ; WR(ra, RR(pc)+4);WR(pc, a)
+(RET is effectively an alias to 'mv ra pc' at this point)
+RET   - 0x27             ; WR(pc, RR(ra))
 PUSH  - 0x28             ; MW32(RR(sp), a);WR(sp, RR(sp)+4)
 POP   - 0x29             ; WR(sp, RR(sp)-4);WR(cr, MR32(RR(sp)))
 
@@ -84,6 +85,8 @@ LSR   - 0x2B             ; WR(cr, (u32)a>>(u32)b)
 
 (There is no reason of introducing arithmetic left & right shifts since they could be easily replaced with 'lsl' & 'lsr')
 
+LSLI  - 0xE8             ; WR(cr, a<<br)
+LSRI  - 0xE9             ; WR(cr, a>>br)
 ANDI  - 0xEA             ; WR(cr, a&br)
 ORI   - 0xEB             ; WR(cr, a|br)
 WAIT  - 0xEC             ; Platform dependent. Do not use if you want to wait for a certain amount of time.

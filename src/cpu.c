@@ -21,26 +21,26 @@ void write_register(u8 r, u32 d) {
     vm.registers[r-2] = d;
 }
 
-void write_registerl(u8 r, u16 d) {
+void write_registerl(u8 r, u32 d) {
     if (r == 0) return;
     if (r == 1) {
-        vm.pc = (vm.pc&0xFFFF0000)|d;
+        vm.pc = (vm.pc & ~NONES(20)) | (d & NONES(20));
         is_pc_rewritten = 1;
         return;
     }
     if (r >= 32) return;
-    vm.registers[r-2] = (vm.registers[r-2]&0xFFFF0000)|d;
+    vm.registers[r-2] = (vm.registers[r-2] & ~NONES(20)) | (d & NONES(20));
 }
 
-void write_registerh(u8 r, u16 d) {
+void write_registerh(u8 r, u32 d) {
     if (r == 0) return;
     if (r == 1) {
-        vm.pc = (vm.pc&0x0000FFFF)|(d<<16);
+        vm.pc = (vm.pc & ~(NONES(12) << 20)) | (d & NONES(12) << 20);
         is_pc_rewritten = 1;
         return;
     }
     if (r >= 32) return;
-    vm.registers[r-2] = (vm.registers[r-2]&0x0000FFFF)|(d<<16);
+    vm.registers[r-2] = (vm.registers[r-2] & ~(NONES(12) << 20)) | ((d & NONES(12)) << 20);
 }
 
 #define RR read_register
@@ -49,51 +49,80 @@ void write_registerh(u8 r, u16 d) {
 #define WRh write_registerh
 
 void dump() {
-    printf("---- DUMP ----\n");
-    printf("Registers:\n");
+    fprintf(stderr, "---- DUMP ----\n");
+    fprintf(stderr, "Registers:\n");
     for (int i = 0; i < 32; ++i) {
-        printf("x%-2d %-4s: 0x%08X\n", i, regnames[i], RR(i));
+        fprintf(stderr, "  x%-2d %-4s: 0x%08X\n", i, regnames[i], RR(i));
     }
-    printf("VM state:\n");
-    printf("memory: %p\n", vm.memory);
-    printf("memory_size: 0x%08X\n", vm.memory_size);
+    fprintf(stderr, "Special registers:\n");
+    for (int i = 0; i < sizeof(vm.sreg.array)/sizeof(u32); ++i) {
+        fprintf(stderr, "  %-2d: 0x%08X", i, vm.sreg.array[i]);
+        if ((i + 1) % 8 == 0) putchar('\n');
+    }
+    fprintf(stderr, "\nVM state:\n");
+    fprintf(stderr, "memory: %p\n", vm.memory);
+    fprintf(stderr, "memory_size: 0x%08X\n", vm.memory_size);
 }
 
-#define MW8 POKE8
-#define MW16 POKE16
-#define MW32 POKE32
-
-#define MR8 PEEK8
-#define MR16 PEEK16
-#define MR32 PEEK32
-
-#define MRS8 PEEKS8
-#define MRS16 PEEKS16
-
-void fetch_instruction(u32 pc, OpCode *op, u8 *ar, u8 *br, u8 *cr, u16 *imm) {
-    *op = PEEK8(pc);
-    *ar = PEEK8(pc+1);
-    *br = PEEK8(pc+2);
-    *cr = PEEK8(pc+3);
-    *imm = ((u16)*br<<8)|(u16)*ar;
+u8 MR8(u32 addr) {
+    addr -= vm.sreg.r.mm_start;
+    return addr + 1 > vm.sreg.r.mm_size ? 0 : PEEK8(addr);
+}
+u16 MR16(u32 addr) {
+    addr -= vm.sreg.r.mm_start;
+    return addr + 2 > vm.sreg.r.mm_size ? 0 : PEEK16(addr);
+}
+u32 MR32(u32 addr) {
+    addr -= vm.sreg.r.mm_start;
+    return addr + 4 > vm.sreg.r.mm_size ? 0 : PEEK32(addr);
+}
+u32 MRS8(u32 addr) {
+    addr -= vm.sreg.r.mm_start;
+    return addr + 1 > vm.sreg.r.mm_size ? 0 : PEEKS8(addr);
+}
+u32 MRS16(u32 addr) {
+    addr -= vm.sreg.r.mm_start;
+    return addr + 2 > vm.sreg.r.mm_size ? 0 : PEEKS16(addr);
+}
+void MW8(u32 addr, u8 b) {
+    addr -= vm.sreg.r.mm_start;
+    if (addr + 2 > vm.sreg.r.mm_size) return;
+    POKE8(addr, b);
+}
+void MW16(u32 addr, u16 b) {
+    addr -= vm.sreg.r.mm_start;
+    if (addr + 2 > vm.sreg.r.mm_size) return;
+    POKE16(addr, b);
+}
+void MW32(u32 addr, u32 b) {
+    addr -= vm.sreg.r.mm_start;
+    if (addr + 2 > vm.sreg.r.mm_size) return;
+    POKE32(addr, b);
 }
 
-typedef EIS(*CpuInstImpl)(u8 ar, u8 br, u8 cr, u32 a, u32 b, u16 imm);
+Instruction fetch_instruction(u32 pc) {
+    u32 a = MR8(pc);
+    u32 b = MR8(pc+1);
+    u32 c = MR8(pc+2);
+    u32 d = MR8(pc+3);
+    u32 value = a | (b << 8) | (c << 16) | (d << 24);
+    return *(Instruction *)&value;
+}
 
-#define define_instruction(name) static EIS cpu_##name(u8 ar, u8 br, u8 cr, u32 a, u32 b, u16 imm) { \
-                                 (void)(ar+br+cr+a+b+imm);
+typedef EIS(*CpuInstImpl)(Instruction inst, u8 ar, u8 br, u8 cr, u32 a, u32 b, u32 c, u16 spec);
+
+#define define_instruction(name) static EIS cpu_##name(Instruction inst, u8 ar, u8 br, u8 cr, u32 a, u32 b, u32 c, u16 spec) {
 
 #include "insts.c.in"
 
-static CpuInstImpl procedure_array[256] = {
+static CpuInstImpl procedure_array[128] = {
     [OP_ADD]   = cpu_add,
     [OP_SUB]   = cpu_sub,
     [OP_AND]   = cpu_and,
     [OP_OR]    = cpu_or,
     [OP_XOR]   = cpu_xor,
-    [OP_NAND]  = cpu_nand,
-    [OP_NOR]   = cpu_nor,
-    [OP_XNOR]  = cpu_xnor,
+    [OP_LDL]   = cpu_ldl,
+    [OP_LDH]   = cpu_ldh,
     [OP_NEG]   = cpu_neg,
     [OP_NOT]   = cpu_not,
     [OP_DIV]   = cpu_div,
@@ -119,44 +148,46 @@ static CpuInstImpl procedure_array[256] = {
     [OP_TSB]   = cpu_tsb,
     [OP_TS]    = cpu_ts,
     [OP_CALL]  = cpu_call,
-    [OP_RET]   = cpu_ret,
-    [OP_PUSH]  = cpu_push,
-    [OP_POP]   = cpu_pop,
+    [OP_CALLI] = cpu_calli,
+    [OP_JI]    = cpu_ji,
     [OP_LSL]   = cpu_lsl,
     [OP_LSR]   = cpu_lsr,
     [OP_LSLI]  = cpu_lsli,
     [OP_LSRI]  = cpu_lsri,
     [OP_ANDI]  = cpu_andi,
     [OP_ORI]   = cpu_ori,
-    [OP_DEBUG] = cpu_debug,
     [OP_ADDI]  = cpu_addi,
-    [OP_HLT]   = cpu_hlt,
     [OP_PREL]  = cpu_prel,
     [OP_LDLX]  = cpu_ldlx,
     [OP_LDHX]  = cpu_ldhx,
-    [OP_LDL]   = cpu_ldl,
-    [OP_LDH]   = cpu_ldh
+    [OP_WRR32] = cpu_wrr32,
+    [OP_RDR32] = cpu_rdr32,
+    [OP_HLT]   = cpu_hlt,
+    [OP_ECALL] = cpu_ecall,
+    [OP_SRLD]  = cpu_srld,
+    [OP_SRWR]  = cpu_srwr,
+    [OP_DEBUG] = cpu_debug,
+    [OP_INT]   = cpu_int,
+    [OP_IRET]  = cpu_iret,
 };
 
 int cpu_tick() {
     is_pc_rewritten = 0;
-    OpCode op;
-    u8 ar, br, cr;
-    u32 a, b;
-    u16 imm;
-    fetch_instruction(vm.pc, &op, &ar, &br, &cr, &imm);
+    Instruction inst = fetch_instruction(vm.pc);
+    u8 op = inst.r.opcode;
 
-    a = RR(ar);
-    b = RR(br);
+    // printf("%d %d %d %d %d\n", inst.r.opcode, inst.r.ar, inst.r.br, inst.r.cr, inst.r.spec);
+    // printf("%d %d %d\n", RR(inst.r.ar), RR(inst.r.br), RR(inst.r.cr));
+
     u32 orig_pc = vm.pc;
-
-    CpuInstImpl procedure = procedure_array[op & 255];
+    CpuInstImpl procedure = procedure_array[op & 127];
     if (procedure) {
-        EIS res = procedure(ar, br, cr, a, b, imm);
+        EIS res = procedure(inst, inst.r.ar, inst.r.br, inst.r.cr, RR(inst.r.ar), RR(inst.r.br), RR(inst.r.cr), inst.r.spec);
+            // exit(1);
         if (res != 0) return res;
     }
     else {
-        fault("Illegal instruction: 0x%02X at 0x%08X", op, vm.pc);
+        fault("Illegal instruction: 0x%08X(le; opcode %d) at 0x%08X", inst.integer, op, vm.pc);
     }
     if (is_pc_rewritten == 1) {
         if (DBG >= 2)

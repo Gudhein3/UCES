@@ -1,20 +1,24 @@
 ldlx 1 r1
 ldlx 1 r2
 
+wr32 sp fp
+mv sp fp
+addi sp 4 * 3 sp
+
 fib_loop:
-  push r1
-  push r2
+  wrr32 fp 4 r1
+  wrr32 fp 8 r2
   mv r1 a0
   .ld putd r0
   call r0
-  pop r2
-  pop r1
+  wrr32 fp 8 r2
+  wrr32 fp 4 r1
 
   mv r1 r3
   add r1 r2 r1
   mv r3 r2
 
-  ldhx #h7FE0 r4
+  ldhx #h7FE r4
   ldlx 10 r5
   wr8 r4 r5
 
@@ -25,7 +29,6 @@ fib_loop:
   mvo r3 r4 pc
 
 .ld string a0
-.ld string_end - string a1
 .ld puts t0
 call t0
 
@@ -35,27 +38,85 @@ call t0
 prel label - . a0
 call r0
 
-ldhx #h7FE0 r4
-ldlx 10 r5
-wr8 r4 r5
+calli putnl - .
 
 .ld label a0
 call r0
 
 label:
 
-ldhx #h7FE0 r4
-ldlx 10 r5
-wr8 r4 r5
+calli putnl - .
 
 .ld putd t0
 idiv zero zero a0
 call t0
 
+calli putnl - .
+
+.ld interrupt_handler t0
+srwr 8 t0
+ldlx 0 t0
+srwr 9 t0
+.ld #hFFFFFFFF t0
+srwr 10 t0
+.ld 2 t0
+srwr 11 t0
+
+;; Unprivileged mode
+ldlx 3 t0
+srwr 3 t0
+
+;; Should not change
+ldlx 69 t0
+srwr 0 t0
+srld 0 a0
+
+calli putd - .
+
+calli putnl - .
+
+int 0
+
+;; Should now change
+ldlx 69 t0
+srwr 0 t0
+srld 0 a0
+
+calli putd - .
+
+calli putnl - .
+
+.ld 3237873920 a0
+calli putd - .
+
+calli putnl - .
+
+.equ A 1280
+.equ B 720
+
+.ld A * B a0
+calli putd - .
+
+calli putnl - .
+
 hlt
+
+putnl:
+    ldhx #h7FE r4
+    ldlx 10 r5
+    wr8 r4 r5
+    mv ra pc
 
 .inc std.ubc
 
 string:
-  .str Hello, world!\n
-string_end:
+    .str Hello, world!\n
+    .db 0
+
+interrupt_handler:
+    ldlx 69 r0
+    srwr 0 t0
+    ldlx 2 t0
+    srwr 7 t0
+    srld 0 t0
+    iret

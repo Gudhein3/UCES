@@ -4,20 +4,23 @@
 #include "cpu.h"
 #include "strings.h"
 
-#define INST_NOARG (1<<0)
-#define INST_NOOUT (1<<1)
-#define INST_STND (INST_NOARG|INST_NOOUT)
+#define INST_NOAR  1
+#define INST_NOBR  2
+#define INST_NOCR  4
+#define INST_NOIMM 8
 
-#define INST_1IMM (1<<2)
-#define INST_2IMM (1<<3)
-// No second argument
-#define INST_NO2A (1<<4)
+#define INST_AR    6
+#define INST_STND  15
 
-#define INST_SING (INST_NOOUT|INST_NO2A)
+#define INST_R 0
+#define INST_I 1
+#define INST_P 2
+#define INST_S 3
 
 typedef struct {
     OpCode op;
     u16 flags;
+    u8 enc;
     const char *name;
 } AsmInst;
 
@@ -35,7 +38,7 @@ typedef struct {
 typedef enum {
     ASM_SYMBOL_LOCAL = 0,
     ASM_SYMBOL_GLOBAL = 1,
-    ASM_SYMBOL_IMPORTED = 2,
+    ASM_SYMBOL_IMPORTED = 2
 } SymbolType;
 
 typedef struct {

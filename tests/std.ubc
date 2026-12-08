@@ -1,12 +1,18 @@
+.equ NEG1_15BIT -1 & #h7FFF
+
 ;; number : u32 -> void
 putd::
-    push r0
-    push a0
+    wr32 sp fp
+    mv sp fp
+    addi sp 4 * 4 sp
+
+    wrr32 fp 4 r0
+    wrr32 fp 8 a0
     mv a0 r0
     .ld @putd.buffer + 19 a0
 @putd.loop:
     ;; a0 = a0 - 1
-    addi a0 #hFF a0
+    addi a0 NEG1_15BIT a0
     ldlx 10 t0
     ;; t1 = r0 % t0 + '0'
     rem r0 t0 t1
@@ -15,21 +21,22 @@ putd::
     div r0 t0 r0
     .ld @putd.loop t0
     mve r0 t0 pc
-    push ra
+    wrr32 fp 12 ra
     .ld puts t0
     call t0
-    pop ra
-    pop a0
-    pop r0
-    ret
+    rdr32 fp 8 a0
+    rdr32 fp 4 r0
+    rdr32 fp 12 ra
+    rd32 fp fp
+    mv ra pc
     ;; 20 symbols output buffer
 @putd.buffer:
 .str \0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0
 
 ;; string : u8* -> void
 puts::
-    push r0
-    ldhx #h7FE0 t0
+    wr32 sp r0
+    ldhx #h7FE t0
     mv a0 r0
 @puts.loop:
     rd8 r0 t1
@@ -40,5 +47,5 @@ puts::
     .ld @puts.loop t2
     mv t2 pc
 @puts.loop.end:
-    pop r0
-    ret
+    rd32 sp r0
+    mv ra pc

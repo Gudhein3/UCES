@@ -3,182 +3,271 @@ define_instruction(add)
     WR(cr, a+b);
     return 0;
 }
+
 define_instruction(sub)
     WR(cr, a-b);
     return 0;
 }
+
 define_instruction(and)
     WR(cr, a&b);
     return 0;
 }
+
 define_instruction(or)
     WR(cr, a|b);
     return 0;
 }
+
 define_instruction(xor)
     WR(cr, a^b);
     return 0;
 }
-define_instruction(nand)
-    WR(cr, ~(a&b));
+
+define_instruction(ldl)
+    WRl(ar, inst.p.imm);
     return 0;
 }
-define_instruction(nor)
-    WR(cr, ~(a|b));
+
+define_instruction(ldh)
+    WRh(ar, inst.p.imm);
     return 0;
 }
-define_instruction(xnor)
-    WR(cr, ~(a^b));
-    return 0;
-}
+
+
 define_instruction(neg)
     WR(cr, -a);
     return 0;
 }
+
 define_instruction(not)
     WR(cr, ~a);
     return 0;
 }
+
 define_instruction(div)
-    WR(cr, a ? (u32)a/(u32)b : 0);
+    WR(cr, b ? (u32)a/(u32)b : 0);
     return 0;
 }
+
 define_instruction(idiv)
-    WR(cr, a ? (s32)a/(s32)b : 0);
+    WR(cr, b ? (s32)a/(s32)b : 0);
     return 0;
 }
+
 define_instruction(rem)
-    WR(cr, a ? (u32)a%(u32)b : 0);
+    WR(cr, b ? (u32)a%(u32)b : 0);
     return 0;
 }
+
 define_instruction(irem)
-    WR(cr, a ? (s32)a%(s32)b : 0);
+    WR(cr, b ? (s32)a%(s32)b : 0);
     return 0;
 }
+
 define_instruction(mul)
     WR(cr, (u32)a*(u32)b);
     return 0;
 }
+
 define_instruction(imul)
     WR(cr, (s32)a*(s32)b);
     return 0;
 }
+
 define_instruction(wr8)
     MW8(a, b);
     return 0;
 }
+
 define_instruction(wr16)
     MW16(a, b);
     return 0;
 }
+
 define_instruction(wr32)
     MW32(a, b);
     return 0;
 }
+
 define_instruction(rd8)
     WR(cr, MR8(a));
     return 0;
 }
+
 define_instruction(rd16)
     WR(cr, MR16(a));
     return 0;
 }
+
 define_instruction(rd32)
     WR(cr, MR32(a));
     return 0;
 }
+
 define_instruction(rds8)
     WR(cr, MRS8(a));
     return 0;
 }
+
 define_instruction(rds16)
     WR(cr, MRS16(a));
     return 0;
 }
+
 define_instruction(cmp)
-    WR(cr, (
-        ((a!=0 && (a*b)/a!=b)  << 10) | // Overflow
-        (((a + b) < a)         << 9)  | // Carry
-        (((a - b) < a)         << 8)  | // Carry
-        ((a >  b)              << 7)  |
-        ((a <  b)              << 6)  |
-        (((s32)a > (s32)b)     << 5)  |
-        (((s32)a < (s32)b)     << 4)  |
-        ((a != b)              << 3)  |
-        ((a == b)              << 2)  |
-        ((b == 0)              << 1)  |
-        ((a == 0)              << 0)));
-        return 0;
+    WR(cr, (((b&&((a*b)&0xFFFFFFFF)/b==a) << 10) |
+            ((a + b < a)                  << 9)  |
+            ((a - b < a)                  << 8)  |
+            (((u32)a > (u32)b)            << 7)  |
+            (((u32)a < (u32)b)            << 6)  |
+            (((s32)a > (s32)b)            << 5)  |
+            (((s32)a < (s32)b)            << 4)  |
+            ((a != b)                     << 3)  |
+            ((a == b)                     << 2)  |
+            ((b == 0)                     << 1)  |
+            ((a == 0)                     << 0)));
+    return 0;
 }
+
 define_instruction(mv)
     WR(cr, a);
     return 0;
 }
+
 define_instruction(mve)
-    if (a != 0)            WR(cr, b);
+    if (a != 0) WR(cr, b);
     return 0;
 }
+
 define_instruction(mvo)
-    if (a == 0)            WR(cr, b);
+    if (a == 0) WR(cr, b);
     return 0;
 }
+
 define_instruction(tsbi)
-    WR(cr, (a & (1<<br)) != 0);
+    WR(br, (a & (1<<inst.i.imm)) != 0);
     return 0;
 }
+
 define_instruction(tsi)
-    WR(cr, (a & br     ) != 0);
+    WR(br, (a & (   inst.i.imm)) != 0);
     return 0;
 }
+
 define_instruction(tsb)
-    WR(cr, (a & (1<<b) ) != 0);
+    WR(cr, (a & (1<<  b)) != 0);
     return 0;
 }
+
 define_instruction(ts)
-    WR(cr, (a & b      ) != 0);
+    WR(cr, (a & (     b)) != 0);
     return 0;
 }
-// NOTE: Register 002 is the stack pointer and 001 is the program counter.
+
+// 2 is the conventional number of register ra.
+// 1 is the conventional number of register pc.
 define_instruction(call)
-    WR(002, RR(001)+4);WR(001, a);
+    WR(2, RR(1) + 4);
+    WR(1, a);
     return 0;
 }
-define_instruction(ret)
-    WR(001, RR(002));
+
+define_instruction(calli)
+    WR(2, RR(1) + 4);
+    WR(1, RR(1) + (s16)inst.s.imm);
     return 0;
 }
-define_instruction(push)
-    MW32(RR(003), a);WR(003, RR(003)+4);
+
+define_instruction(ji)
+    WR(1, RR(1) + SIGN_EXTEND(25, inst.s.imm));
     return 0;
 }
-define_instruction(pop)
-    WR(003, RR(003)-4);WR(cr, MR32(RR(003)));
-    return 0;
-}
+
 define_instruction(lsl)
     WR(cr, (u32)a<<(u32)b);
     return 0;
 }
+
 define_instruction(lsr)
     WR(cr, (u32)a>>(u32)b);
     return 0;
 }
+
 define_instruction(lsli)
-    WR(cr, (u32)a<<(u32)br);
+    WR(br, (u32)a<<(u32)inst.i.imm);
     return 0;
 }
+
 define_instruction(lsri)
-    WR(cr, (u32)a>>(u32)br);
+    WR(br, (u32)a>>(u32)inst.i.imm);
     return 0;
 }
+
 define_instruction(andi)
-    WR(cr, a&br);
+    WR(br, (u32)a&(u32)inst.i.imm);
     return 0;
 }
+
 define_instruction(ori)
-    WR(cr, a|br);
+    WR(br, (u32)a|(u32)inst.i.imm);
     return 0;
 }
+
+define_instruction(addi)
+    WR(br, (u32)a + SIGN_EXTEND(15, inst.i.imm));
+    return 0;
+}
+
+define_instruction(prel)
+    WR(ar, RR(1) + SIGN_EXTEND(20, inst.p.imm));
+    return 0;
+}
+
+define_instruction(ldlx)
+    WR(ar, inst.p.imm & 0xFFFFF);
+    return 0;
+}
+
+define_instruction(ldhx)
+    WR(ar, ((u32)inst.p.imm & 0xFFF) << 20);
+    return 0;
+}
+
+define_instruction(wrr32)
+    MW32(a + SIGN_EXTEND(15, inst.i.imm), b);
+    return 0;
+}
+
+define_instruction(rdr32)
+    WR(br, MR32(a + SIGN_EXTEND(15, inst.i.imm)));
+    return 0;
+}
+
+
+
+define_instruction(hlt)
+    return EIS_HALT;
+}
+
+define_instruction(ecall)
+    putchar(vm.registers[0]);
+    return 0;
+}
+
+define_instruction(srld)
+    if (vm.sreg.r.flags.user) return 0;
+    WR(ar, inst.p.imm >= sizeof(vm.sreg.array)/sizeof(u32) ? 0 : vm.sreg.array[inst.p.imm]);
+    return 0;
+}
+
+define_instruction(srwr)
+    if (vm.sreg.r.flags.user) return 0;
+    if (inst.p.imm >= sizeof(vm.sreg.array)/sizeof(u32)) return 0;
+    vm.sreg.array[inst.p.imm] = a;
+    return 0;
+}
+
 define_instruction(debug)
     if (DBG >= 1) {
         FILE *fptr = fopen("memory-dump.bin", "wb");
@@ -191,31 +280,29 @@ define_instruction(debug)
     }
     return 0;
 }
-define_instruction(hlt)
-    return EIS_HALT;
-}
-define_instruction(addi)
-    WR(cr, a+(int8_t)br);
+
+define_instruction(int)
+    // printf("int!");
+    u32 imm = inst.s.imm;
+    if (imm < INTERRUPTIONS_CAPACITY) {
+        vm.sreg.r.saved_pc = RR(1) + 4;
+        vm.sreg.r.saved_mm_start = vm.sreg.r.mm_start;
+        vm.sreg.r.saved_mm_size  = vm.sreg.r.mm_size;
+        vm.sreg.r.saved_flags    = vm.sreg.array[3];
+        vm.sreg.r.mm_start       = vm.sreg.r.interruptions[1 + imm * 4];
+        vm.sreg.r.mm_size        = vm.sreg.r.interruptions[2 + imm * 4];
+        vm.sreg.array[3]         = vm.sreg.r.interruptions[3 + imm * 4];
+        WR(1, vm.sreg.r.interruptions[0 + imm * 4]);
+    }
     return 0;
 }
-define_instruction(prel)
-    // Register 001 is the PC
-    WR(cr, RR(001)+(int16_t)imm);
-    return 0;
-}
-define_instruction(ldlx)
-    WR(cr, imm);
-    return 0;
-}
-define_instruction(ldhx)
-    WR(cr, imm<<16);
-    return 0;
-}
-define_instruction(ldl)
-    WRl(cr, imm);
-    return 0;
-}
-define_instruction(ldh)
-    WRh(cr, imm);
+
+define_instruction(iret)
+    if (!vm.sreg.r.flags.user) {
+        vm.sreg.r.mm_start = vm.sreg.r.saved_mm_start;
+        vm.sreg.r.mm_size  = vm.sreg.r.saved_mm_size;
+        vm.sreg.array[3]   = vm.sreg.r.saved_flags;
+        WR(1, vm.sreg.r.saved_pc);
+    }
     return 0;
 }

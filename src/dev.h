@@ -2,7 +2,10 @@
 #define _DEV_INCLUDE
 #include "uces.h"
 
-// "Do the dumb thing and the smart one will became obvious."
+#define WIDTH 1280
+#define HEIGHT 720
+
+// "Do the dumb thing and the smart one will become obvious."
 typedef void(*DevFuncPoke8)(u32 addr, u8 value);
 typedef void(*DevFuncPeek8)(u32 addr, u8 *result);
 typedef void(*DevFuncPoke32)(u32 addr, u32 value);

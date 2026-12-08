@@ -15,69 +15,65 @@ const char *regnames[] = {
     "t0", "t1", "t2", "t3", "t4"
 };
 
-#define INST_NOARG (1<<0)
-#define INST_NOOUT (1<<1)
-#define INST_STND (INST_NOARG|INST_NOOUT)
-
-#define INST_1IMM (1<<2)
-#define INST_2IMM (1<<3)
-
 #define DEBUG 0
 
 AsmInst asm_instructions[] = { // Terminated with (AsmInst) {0, 0, NULL}
-    { OP_ADD,   0,          "add"   },
-    { OP_SUB,   0,          "sub"   },
-    { OP_AND,   0,          "and"   },
-    { OP_OR,    0,          "or"    },
-    { OP_XOR,   0,          "xor"   },
-    { OP_NAND,  0,          "nand"  },
-    { OP_NOR,   0,          "nor"   },
-    { OP_XNOR,  0,          "xnor"  },
-    { OP_NEG,   0,          "neg"   },
-    { OP_NOT,   0,          "not"   },
-    { OP_DIV,   0,          "div"   },
-    { OP_IDIV,  0,          "idiv"  },
-    { OP_REM,   0,          "rem"   },
-    { OP_IREM,  0,          "irem"  },
-    { OP_MUL,   0,          "mul"   },
-    { OP_IMUL,  0,          "imul"  },
-    { OP_WR8,   INST_NOOUT, "wr8"   },
-    { OP_WR16,  INST_NOOUT, "wr16"  },
-    { OP_WR32,  INST_NOOUT, "wr32"  },
-    { OP_RD8,   INST_NO2A,  "rd8"   },
-    { OP_RD16,  INST_NO2A,  "rd16"  },
-    { OP_RD32,  INST_NO2A,  "rd32"  },
-    { OP_RDS8,  INST_NO2A,  "rds8"  },
-    { OP_RDS16, INST_NO2A,  "rds16" },
-    { OP_CMP,   0,          "cmp"   },
-    { OP_MV,    INST_NO2A,  "mv"    },
-    { OP_MVE,   0,          "mve"   },
-    { OP_MVO,   0,          "mvo"   },
-    { OP_TSBI,  INST_2IMM,  "tsbi"  },
-    { OP_TSI,   INST_2IMM,  "tsi"   },
-    { OP_TSB,   0,          "tsb"   },
-    { OP_TS,    0,          "ts"    },
-    { OP_CALL,  INST_SING,  "call"  },
-    { OP_RET,   INST_STND,  "ret"   },
-    { OP_PUSH,  INST_SING,  "push"  },
-    { OP_POP,   INST_NOARG, "pop"   },
-    { OP_LSL,   0,          "lsl"   },
-    { OP_LSR,   0,          "lsr"   },
-    { OP_LSLI,  INST_2IMM,  "lsli"  },
-    { OP_LSRI,  INST_2IMM,  "lsri"  },
-    { OP_ANDI,  INST_2IMM,  "andi"  },
-    { OP_ORI,   INST_2IMM,  "ori"   },
-    { OP_DEBUG, INST_STND,  "debug" },
-    { OP_HLT,   INST_STND,  "hlt"   },
-    { OP_UDI,   INST_STND,  "udi"   },
-    { OP_ADDI,  INST_2IMM,  "addi"  },
-    { OP_PREL,  0,          "prel"  },
-    { OP_LDLX,  0,          "ldlx"  },
-    { OP_LDHX,  0,          "ldhx"  },
-    { OP_LDL,   0,          "ldl"   },
-    { OP_LDH,   0,          "ldh"   },
+    { OP_ADD,   0,         INST_R,        "add"   },
+    { OP_SUB,   0,         INST_R,        "sub"   },
+    { OP_AND,   0,         INST_R,        "and"   },
+    { OP_OR,    0,         INST_R,        "or"    },
+    { OP_XOR,   0,         INST_R,        "xor"   },
+    { OP_LDL,   0,         INST_P,        "ldl"   },
+    { OP_LDH,   0,         INST_P,        "ldh"   },
 
-    { 0,        0,          NULL    } // Terminator
+    { OP_NEG,   INST_NOBR, INST_R,        "neg"   },
+    { OP_NOT,   INST_NOBR, INST_R,        "not"   },
+    { OP_DIV,   0,         INST_R,        "div"   },
+    { OP_IDIV,  0,         INST_R,        "idiv"  },
+    { OP_REM,   0,         INST_R,        "rem"   },
+    { OP_IREM,  0,         INST_R,        "irem"  },
+    { OP_MUL,   0,         INST_R,        "mul"   },
+    { OP_IMUL,  0,         INST_R,        "imul"  },
+    { OP_WR8,   INST_NOCR, INST_R,        "wr8"   },
+    { OP_WR16,  INST_NOCR, INST_R,        "wr16"  },
+    { OP_WR32,  INST_NOCR, INST_R,        "wr32"  },
+    { OP_RD8,   INST_NOBR, INST_R,        "rd8"   },
+    { OP_RD16,  INST_NOBR, INST_R,        "rd16"  },
+    { OP_RD32,  INST_NOBR, INST_R,        "rd32"  },
+    { OP_RDS8,  INST_NOBR, INST_R,        "rds8"  },
+    { OP_RDS16, INST_NOBR, INST_R,        "rds16" },
+    { OP_CMP,   0,         INST_R,        "cmp"   },
+    { OP_MV,    INST_NOBR, INST_R,        "mv"    },
+    { OP_MVE,   0,         INST_R,        "mve"   },
+    { OP_MVO,   0,         INST_R,        "mvo"   },
+    { OP_TSBI,  0,         INST_I,        "tsbi"  },
+    { OP_TSI,   0,         INST_I,        "tsi"   },
+    { OP_TSB,   0,         INST_R,        "tsb"   },
+    { OP_TS,    0,         INST_R,        "ts"    },
+    { OP_CALL,  INST_AR,   INST_R,        "call"  },
+    { OP_CALLI, 0,         INST_S,        "calli" },
+    { OP_JI,    0,         INST_S,        "ji"    },
+    { OP_LSL,   0,         INST_R,        "lsl"   },
+    { OP_LSR,   0,         INST_R,        "lsr"   },
+    { OP_LSLI,  0,         INST_I,        "lsli"  },
+    { OP_LSRI,  0,         INST_I,        "lsri"  },
+    { OP_ANDI,  0,         INST_I,        "andi"  },
+    { OP_ORI,   0,         INST_I,        "ori"   },
+    { OP_ADDI,  0,         INST_I,        "addi"  },
+    { OP_PREL,  0,         INST_P,        "prel"  },
+    { OP_LDLX,  0,         INST_P,        "ldlx"  },
+    { OP_LDHX,  0,         INST_P,        "ldhx"  },
+    { OP_WRR32, 0,         INST_I,        "wrr32" },
+    { OP_RDR32, 0,         INST_I,        "rdr32" },
+
+    { OP_HLT,   INST_STND, INST_R,        "hlt"   },
+    { OP_ECALL, INST_AR,   INST_R,        "ecall" },
+    { OP_SRLD,  0,         INST_P,        "srld"  },
+    { OP_SRWR,  0,         INST_P,        "srwr"  },
+    { OP_DEBUG, INST_STND, INST_R,        "debug" },
+    { OP_INT,   0,         INST_S,        "int"   },
+    { OP_IRET,  INST_STND, INST_S,        "iret"  },
+    { 0,        0,         0,             NULL    } // Terminator
 };
 
 #undef panic
@@ -489,6 +485,20 @@ u32 asm_export_symbols(u32 address, const char *srcfile, String_View source_code
                 u32 i = asm_parse_expr(prop);
                 address = i;
             }
+            else if (sv_cmp_cstr(tok, ".equ") == 0) {
+                String_View tok = asm_chop_token(&line);
+                if (!tok.size) {
+                    panic("Attempted to create a symbol with no name", NULL);
+                }
+
+                u32 address = asm_parse_expr(prop);
+                Symbol sym = (Symbol) {
+                    .type = ASM_SYMBOL_LOCAL, // TODO: It would be nice if we could export constants, but I am too lazy to actually implement this.
+                    .label = tok,
+                    .address = address
+                };
+                da_append(table, sym);
+            }
             else if (sv_cmp_cstr(tok, ".ld") == 0) {
                 address += 8;
             }
@@ -581,6 +591,13 @@ u32 asm_export_symbols(u32 address, const char *srcfile, String_View source_code
     return address;
 }
 
+void append_instruction(ByteArray *output, Instruction inst) {
+    da_append(output, (inst.integer >> 0 ) & 0xFF);
+    da_append(output, (inst.integer >> 8 ) & 0xFF);
+    da_append(output, (inst.integer >> 16) & 0xFF);
+    da_append(output, (inst.integer >> 24) & 0xFF);
+}
+
 u32 assemble(u32 address, const char *srcfile, String_View source_code, ByteArray *output, SymbolTable *table) {
     // for (int i = 0; i < table->count; ++i) {
     //     printf("%.*s\n", table->items[i].label.size, table->items[i].label.data);
@@ -593,7 +610,7 @@ u32 assemble(u32 address, const char *srcfile, String_View source_code, ByteArra
         line = sv_split_char(&line, ';'); // Remove comments.
         sv_trim_left(&line);
         sv_trim_right(&line);
-        if (line.size == 0) continue; // If the first non-space character is ';', the line is one big comment we shall ignore.
+        if (line.size == 0) continue; // If the first non-space character is ';', the line is a one big comment we shall ignore.
         if (DEBUG)
             printf("Encountered line: \"%.*s\"\n", line.size, line.data);
         String_View tok = asm_chop_token(&line);
@@ -618,7 +635,9 @@ u32 assemble(u32 address, const char *srcfile, String_View source_code, ByteArra
                 address += 1;
             }
             else if (sv_cmp_cstr(tok, ".dp") == 0) {
-                assert(0 && "TODO");
+                printf("%s,%d: %d\n", srcfile, lineno, asm_parse_expr(prop));
+            }
+            else if (sv_cmp_cstr(tok, ".equ") == 0) {
             }
             else if (sv_cmp_cstr(tok, ".dw") == 0) {
                 u32 imm = asm_parse_expr(prop);
@@ -645,65 +664,79 @@ u32 assemble(u32 address, const char *srcfile, String_View source_code, ByteArra
                 u32 imm = asm_parse_expr(prop);
                 int a = asm_parse_reg(prop);
                 if (a == 001) { // PC
-                    warning("Writing to the PC register may lead to PC corruption, due to the nature of '.ld' pseudo instruction. It generates two separated instructions, ldh (i>>16)&0xFFFF reg and ldl i&0xFFFF reg, hopefully, you see why this may cause the corruption when the register is the PC", 0);
+                    warning("Writing to the PC register may lead to PC corruption, due to the nature of '.ld' pseudo instruction. It generates two separated instructions, ldh (i>>20)&0xFFF reg and ldl i&0xFFFFF reg, hopefully, you see why this may cause the corruption when the register is the PC", 0);
                 }
                 // Already 32bit :-)
-                da_append(output, OP_LDH);
-                da_append(output, (imm>>16)&0xFF);
-                da_append(output, (imm>>24)&0xFF);
-                da_append(output, a);
-                da_append(output, OP_LDL);
-                da_append(output, imm&0xFF);
-                da_append(output, (imm>>8)&0xFF);
-                da_append(output, a);
+                append_instruction(output, (Instruction) {
+                    .p = {
+                        .opcode = OP_LDH,
+                        .ar = a,
+                        .imm = (imm >> 20) & 0xFFF,
+                    }
+                });
+                append_instruction(output, (Instruction) {
+                    .p = {
+                        .opcode = OP_LDL,
+                        .ar = a,
+                        .imm = imm & 0xFFFFF,
+                    }
+                });
+                // da_append(output, OP_LDH);
+                // da_append(output, (imm>>16)&0xFF);
+                // da_append(output, (imm>>24)&0xFF);
+                // da_append(output, a);
+                // da_append(output, OP_LDL);
+                // da_append(output, imm&0xFF);
+                // da_append(output, (imm>>8)&0xFF);
+                // da_append(output, a);
                 address += 8;
             }
-            else if (sv_cmp_cstr(tok, ".if") == 0 ||
-                     sv_cmp_cstr(tok, ".ifn") == 0) {
-                int negative = sv_cmp_cstr(tok, ".ifn") == 0;
-                int rega = asm_parse_reg(prop);
-                String_View cond = asm_chop_token(&line);
-                int regb = asm_parse_reg(prop);
-                int regx = asm_parse_reg(prop);
-                int regy = asm_parse_reg(prop);
-                da_append(output, OP_CMP);
-                da_append(output, rega);
-                da_append(output, regb);
-                da_append(output, 27); // t0
-                da_append(output, OP_TSBI);
-                da_append(output, 27);
-                if (sv_cmp_cstr(cond, "o*"))
-                    da_append(output, 10);
-                else if (sv_cmp_cstr(cond, "c+"))
-                    da_append(output, 9);
-                else if (sv_cmp_cstr(cond, "c-"))
-                    da_append(output, 8);
-                else if (sv_cmp_cstr(cond, ">u"))
-                    da_append(output, 7);
-                else if (sv_cmp_cstr(cond, "<u"))
-                    da_append(output, 6);
-                else if (sv_cmp_cstr(cond, ">s"))
-                    da_append(output, 5);
-                else if (sv_cmp_cstr(cond, "<s"))
-                    da_append(output, 4);
-                else if (sv_cmp_cstr(cond, "!="))
-                    da_append(output, 3);
-                else if (sv_cmp_cstr(cond, "=="))
-                    da_append(output, 2);
-                else if (sv_cmp_cstr(cond, "="))
-                    da_append(output, 2);
-                else
-                    panic("Invalid condition: \"%.*s\"", cond.size, cond.data);
-                da_append(output, 27); // t0
-                if (negative)
-                    da_append(output, OP_MVO);
-                else
-                    da_append(output, OP_MVE);
-                da_append(output, 27); // t0
-                da_append(output, regx);
-                da_append(output, regy); // t0
-                address += 12;
-            }
+            // else if (sv_cmp_cstr(tok, ".if") == 0 ||
+            //          sv_cmp_cstr(tok, ".ifn") == 0) {
+            //     int negative = sv_cmp_cstr(tok, ".ifn") == 0;
+            //     int rega = asm_parse_reg(prop);
+            //     String_View cond = asm_chop_token(&line);
+            //     int regb = asm_parse_reg(prop);
+            //     int regx = asm_parse_reg(prop);
+            //     int regy = asm_parse_reg(prop);
+            //     da_append(output, OP_CMP);
+            //     da_append(output, rega);
+            //     da_append(output, regb);
+            //     da_append(output, 27); // t0
+            //     da_append(output, OP_TSBI);
+            //     da_append(output, 27);
+            //     if (sv_cmp_cstr(cond, "o*"))
+            //         da_append(output, 10);
+            //     else if (sv_cmp_cstr(cond, "c+"))
+            //         da_append(output, 9);
+            //     else if (sv_cmp_cstr(cond, "c-"))
+            //         da_append(output, 8);
+            //     else if (sv_cmp_cstr(cond, ">u"))
+            //         da_append(output, 7);
+            //     else if (sv_cmp_cstr(cond, "<u"))
+            //         da_append(output, 6);
+            //     else if (sv_cmp_cstr(cond, ">s"))
+            //         da_append(output, 5);
+            //     else if (sv_cmp_cstr(cond, "<s"))
+            //         da_append(output, 4);
+            //     else if (sv_cmp_cstr(cond, "!="))
+            //         da_append(output, 3);
+            //     else if (sv_cmp_cstr(cond, "=="))
+            //         da_append(output, 2);
+            //     else if (sv_cmp_cstr(cond, "="))
+            //         da_append(output, 2);
+            //     else
+            //         panic("Invalid condition: \"%.*s\"", cond.size, cond.data);
+            //     da_append(output, 27); // t0
+            //     if (negative)
+            //         da_append(output, OP_MVO);
+            //     else
+            //         da_append(output, OP_MVE);
+            //     da_append(output, 27); // t0
+            //     da_append(output, regx);
+            //     da_append(output, regy); // t0
+            //     address += 12;
+            // }
             else if (sv_cmp_cstr(tok, ".str") == 0) {
                 for (size_t i = 1; i < line.size; ++i) {  // Skipping the whitespace
                     if (line.data[i] == '\\') {
@@ -754,8 +787,8 @@ u32 assemble(u32 address, const char *srcfile, String_View source_code, ByteArra
                     .data = src,
                     .size = src_size
                 };
-                free(filename);
                 address = assemble(address, filename, sv, output, table);
+                free(filename);
                 free(src);
             }
             else if (sv_cmp_cstr(tok, ".incbin") == 0) {
@@ -789,68 +822,49 @@ u32 assemble(u32 address, const char *srcfile, String_View source_code, ByteArra
                 panic("Bad instruction name: %.*s", tok.size, tok.data);
             }
 
-            // [Opcode:8] [R1:8] [R2:8] [R3:8]
-            // [Opcode:8] [IMM:16]      [R3:8]
+            // [opcode:7] [ar:5] [br:5] [cr:5] [spec:10] - R type
+            // [opcode:7] [ar:5] [br:5] [imm:15]         - I type
+            // [opcode:7] [ar:5] [imm:20]                - P type
+            // [opcode:7] [imm:25]                       - S type
+
             OpCode op = inst->op;
-            da_append(output, op);
 
             if (DEBUG)
                 printf("Produced opcode %02X\n", op);
 
-            if ((op & 0xF0) == 0xF0) {
-                u32 imm = asm_parse_expr(prop);
-                if (imm >= 1<<16) {
-                    warning("Too large 16 bit constant: h%08X\n", imm);
-                }
-                da_append(output, imm&0xFF);
-                da_append(output, (imm >> 8)&0xFF);
+            Instruction geninst;
+            geninst.r.opcode = op;
+            if (inst->enc == INST_R) {
+                geninst.r.ar = (inst->flags & INST_NOAR) == 0 ? asm_parse_reg(prop) : 0;
+                geninst.r.br = (inst->flags & INST_NOBR) == 0 ? asm_parse_reg(prop) : 0;
+                geninst.r.cr = (inst->flags & INST_NOCR) == 0 ? asm_parse_reg(prop) : 0;
+                geninst.r.spec = 0;
             }
-            else if (inst->flags & INST_NOARG) { // Indeed no arguments.
-                da_append(output, 0);
-                da_append(output, 0);
+            else if (inst->enc == INST_I) {
+                geninst.i.ar = (inst->flags & INST_NOAR) == 0 ? asm_parse_reg(prop) : 0;
+                u32 imm = (inst->flags & INST_NOIMM) == 0 ? asm_parse_expr(prop) : 0;
+                geninst.i.imm = imm;
+                if (imm >= 1<<15) {
+                    warning("Too large 15 bit constant: h%08X\n", imm);
+                }
+                geninst.i.br = (inst->flags & INST_NOBR) == 0 ? asm_parse_reg(prop) : 0;
             }
-            else {
-                if (inst->flags & INST_1IMM) {
-                    u32 imm = asm_parse_expr(prop);
-                    if (imm >= 1<<8) {
-                        warning("Too large 8 bit constant: h%08X\n", imm);
-                    }
-                    da_append(output, imm&0xFF);
+            else if (inst->enc == INST_P) {
+                u32 imm = (inst->flags & INST_NOIMM) == 0 ? asm_parse_expr(prop) : 0;
+                geninst.p.imm = imm;
+                if (imm >= 1<<20) {
+                    warning("Too large 20 bit constant: h%08X\n", imm);
                 }
-                else {
-                    int reg = asm_parse_reg(prop);
-                    da_append(output, reg);
-                    if (DEBUG)
-                        printf("Produced REG1 %02X\n", reg);
-                }
-
-                if (inst->flags & INST_2IMM) {
-                    u32 imm = asm_parse_expr(prop);
-                    if (imm >= 1<<8) {
-                        warning("Too large 8 bit constant: h%08X\n", imm);
-                    }
-                    da_append(output, imm&0xFF);
-                }
-                else if (inst->flags & INST_NO2A) {
-                    da_append(output, 0);
-                }
-                else {
-                    int reg = asm_parse_reg(prop);
-                    da_append(output, reg);
-                    if (DEBUG)
-                        printf("Produced REG2 %02X\n", reg);
+                geninst.p.ar = (inst->flags & INST_NOAR) == 0 ? asm_parse_reg(prop) : 0;
+            }
+            else if (inst->enc == INST_S) {
+                u32 imm = (inst->flags & INST_NOIMM) == 0 ? asm_parse_expr(prop) : 0;
+                geninst.s.imm = imm;
+                if (imm >= 1<<25) {
+                    warning("Too large 25 bit constant: h%08X\n", imm);
                 }
             }
-            if (inst->flags & INST_NOOUT) {
-                // No output indeed.
-                da_append(output, 0);
-            }
-            else {
-                int reg = asm_parse_reg(prop);
-                da_append(output, reg);
-                if (DEBUG)
-                    printf("Produced REG3 %02X\n", reg);
-            }
+            append_instruction(output, geninst);
             address += 4;
         }
     }
@@ -860,56 +874,48 @@ u32 assemble(u32 address, const char *srcfile, String_View source_code, ByteArra
 int unassemble(Byte_View bin, String_Builder *sb) {
     size_t pc = 0;
     while (pc < bin.size) {
-        OpCode op = bin.data[pc];
-        AsmInst *inst = asm_get_inst_by_op(op);
+        OpCode op = bin.data[pc] & 0x7F; // NOTE: depends on the structure Instruction
+        AsmInst *geninst = asm_get_inst_by_op(op);
+
+        // Stolen from src/cpu.c, author: me.
+        u32 a = bin.data[pc];
+        u32 b = bin.data[pc+1];
+        u32 c = bin.data[pc+2];
+        u32 d = bin.data[pc+3];
+        u32 value = a | (b << 8) | (c << 16) | (d << 24);
+        Instruction inst = *(Instruction *)&value;
+
         unsigned ar = bin.data[pc+1];
         unsigned br = bin.data[pc+2];
         unsigned imm = (br<<8)|ar;
         unsigned cr = bin.data[pc+3];
         // If the instruction seems to be invalid, treat it as dd.
-        if (inst == NULL ||
-            cr >= 32 ||
-            ((op & 0xF0) != 0xF0 && !(inst->flags & INST_1IMM) && ar >= 32) ||
-            ((op & 0xF0) != 0xF0 && !(inst->flags & INST_2IMM) && br >= 32)) {
-            sb_printf(sb, ".dd 0x%02X%02X%02X%02X\n", bin.data[pc+3], bin.data[pc+2], bin.data[pc+1], bin.data[pc]);
+        if (geninst == NULL) {
+            sb_printf(sb, ".dd 0x%08X\n", value);
             pc += 4;
             continue;
         }
         size_t curr_sb_size = sb->count;
-        sb_printf(sb, "%s", inst->name);
-        if ((op & 0xF0) == 0xF0) {
-            sb_printf(sb, " %u", imm);
-        }
-        else if (inst->flags & INST_NOARG) {
-            // No args so nothing interesting here.
-        }
-        else {
-            // 1st argument
-            if (inst->flags & INST_1IMM) {
-                sb_printf(sb, " %d", ar);
-            }
-            else {
-                sb_printf(sb, " %s", regnames[ar]);
-            }
+        sb_printf(sb, "%s", geninst->name);
 
-            // 2st argument
-            if (inst->flags & INST_2IMM) {
-                sb_printf(sb, " %d", br);
-            }
-            else if (inst->flags & INST_NO2A) {
-                // No second argument so nothing interesting here.
-            }
-            else {
-                sb_printf(sb, " %s", regnames[br]);
-            }
+        if (geninst->enc == INST_R) {
+            if ((geninst->flags & INST_NOAR) == 0) sb_printf(sb, " x%u", inst.r.ar);
+            if ((geninst->flags & INST_NOBR) == 0) sb_printf(sb, " x%u", inst.r.br);
+            if ((geninst->flags & INST_NOCR) == 0) sb_printf(sb, " x%u", inst.r.cr);
+        }
+        else if (geninst->enc == INST_I) {
+            if ((geninst->flags & INST_NOAR) == 0) sb_printf(sb, " x%u", inst.i.ar);
+            if ((geninst->flags & INST_NOIMM) == 0) sb_printf(sb, " %u", inst.i.imm);
+            if ((geninst->flags & INST_NOBR) == 0) sb_printf(sb, " x%u", inst.i.br);
+        }
+        else if (geninst->enc == INST_P) {
+            if ((geninst->flags & INST_NOIMM) == 0) sb_printf(sb, " %u", inst.p.imm);
+            if ((geninst->flags & INST_NOAR) == 0) sb_printf(sb, " x%u", inst.p.ar);
+        }
+        else if (geninst->enc == INST_S) {
+            if ((geninst->flags & INST_NOIMM) == 0) sb_printf(sb, " %u", inst.s.imm);
         }
 
-        if (inst->flags & INST_NOOUT) {
-            // No output so nothing interesting here.
-        }
-        else {
-            sb_printf(sb, " %s", regnames[cr]);
-        }
         sb_printf(sb, "%*s; h%02X h%02X h%02X h%02X at h%02X\n", 40-(sb->count-curr_sb_size), "", bin.data[pc], bin.data[pc+1], bin.data[pc+2], bin.data[pc+3], pc);
         pc += 4;
     }

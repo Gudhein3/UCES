@@ -1,20 +1,24 @@
 ldlx 1 r1
 ldlx 1 r2
 
+wr32 sp fp
+mv sp fp
+addi sp 4 * 3 sp
+
 loop:
-  push r1
-  push r2
+  wrr32 fp 4 r1
+  wrr32 fp 8 r2
   mv r1 a0
   .ld putd r0
   call r0
-  pop r2
-  pop r1
+  rdr32 fp 4 r1
+  rdr32 fp 8 r2
 
   mv r1 r3
   add r1 r2 r1
   mv r3 r2
 
-  ldhx #h7FE0 r4
+  ldhx #h7FE r4
   ldlx 10 r5
   wr8 r4 r5
 

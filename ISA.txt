@@ -1,0 +1,161 @@
+The length of an instruction is always 4 bytes(32 bits).
+An instruction takes one of the following forms:
+ [opcode:7] [ar:5] [br:5] [cr:5] [spec:10] - R type
+ [opcode:7] [ar:5] [br:5] [imm:15]         - I type
+ [opcode:7] [ar:5] [imm:20]                - P type
+ [opcode:7] [imm:25]                       - S type
+
+In the instruction type R, the field `spec` specifies special data.
+
+kinda microcode:
+ RR(reg) - read a register
+ WR(reg, value) - write into a register
+ (Every CPU tick the PC increments by 4, but if the current instruction
+  writes into the register PC, it skips the incremention)
+ (Can actually be implemented by writing value - 4 into PC)
+
+ RSR(sreg) - read a special register
+ WSR(sreg, value) - write into a special register
+
+ WRL(reg, value) - replace first 20 bits in register `reg`
+ WRH(reg, value) - replace last 12 bits in register `reg`
+
+ MW8(addr, value) - write 8 bits into the memory
+ MW16(addr, value) - write 16 bits into the memory
+ MW32(addr, value) - write 32 bits into the memory
+
+ MR8(addr) - read 8 bits from the memory
+ MR16(addr) - read 16 bits from the memory
+ MR32(addr) - read 32 bits from the memory
+
+ "Signed" means the value will be signed extended to 32 bits.
+ MRS8(addr, value) - read signed 8 bits from the memory
+ MRS16(addr, value) - read signed 16 bits from the memory
+
+ HLT() - stop the processor
+ ECALL(action) - ask the processor/execution environment to perform some action
+
+
+Used values:
+  opcode, spec, ar, br, cr, imm as defined in the instruction form section
+  a - RR(ar)
+  b - RR(br)
+  c - RR(cr)
+
+ADD   (R) h00 - WR(cr, a+b)
+SUB   (R) h01 - WR(cr, a-b)
+AND   (R) h02 - WR(cr, a&b)
+OR    (R) h03 - WR(cr, a|b)
+XOR   (R) h04 - WR(cr, a^b)
+LDL   (P) h05 - WRl(ar, imm)
+LDH   (P) h06 - WRh(ar, imm)
+NEG   (R) h07 - WR(cr, -a)
+NOT   (R) h08 - WR(cr, ~a)
+DIV   (R) h09 - WR(cr, a ? (u32)a/(u32)b : 0)
+IDIV  (R) h0A - WR(cr, a ? (s32)a/(s32)b : 0)
+REM   (R) h0B - WR(cr, a ? (u32)a%(u32)b : 0)
+IREM  (R) h0C - WR(cr, a ? (s32)a%(s32)b : 0)
+MUL   (R) h0D - WR(cr, (u32)a*(u32)b)
+IMUL  (R) h0E - WR(cr, (s32)a*(s32)b)
+
+(Maybe we should change the order of operands so it will be more convenient)
+WR8   (R) h0F - MW8(a, b)
+WR16  (R) h10 - MW16(a, b)
+WR32  (R) h11 - MW32(a, b)
+
+RD8   (R) h12 - WR(cr, MR8(a))
+RD16  (R) h13 - WR(cr, MR16(a))
+RD32  (R) h14 - WR(cr, MR32(a))
+
+RDS8  (R) h15 - WR(cr, MRS8(a))
+RDS16 (R) h16 - WR(cr, MRS16(a))
+
+CMP   (R) h17 - WR(cr, (((overflow(a * b)) << 10) |
+                        ((carry(a + b))    << 9)  |
+                        ((carry(a - b))    << 8)  |
+                        ((a >u b)          << 7)  |
+                        ((a <u b)          << 6)  |
+                        ((a >s b)          << 5)  |
+                        ((a <s b)          << 4)  |
+                        ((a != b)          << 3)  |
+                        ((a == b)          << 2)  |
+                        ((b == 0)          << 1)  |
+                        ((a == 0)          << 0)))
+
+MV    (R) h18 - WR(cr, a)
+MVE   (R) h19 - if (a != 0) WR(cr, b)
+MVO   (R) h1A - if (a == 0) WR(cr, b)
+TSBI  (I) h1B - WR(br, (a & (1<<imm)) != 0)
+TSI   (I) h1C - WR(br, (a & (   imm)) != 0)
+TSB   (R) h1D - WR(cr, (a & (1<<  b)) != 0)
+TS    (R) h1E - WR(cr, (a & (     b)) != 0)
+CALL  (R) h1F - WR(ra, RR(pc)+4); WR(pc, a)
+CALLI (S) h20 - WR(ra, RR(pc)+4); WR(pc, RR(pc) + (s16)imm)
+JI    (S) h21 - WR(pc, RR(pc) + sign_extend(imm))
+
+LSL   (R) h22 - WR(cr, (u32)a<<(u32)b)
+LSR   (R) h23 - WR(cr, (u32)a>>(u32)b)
+LSLI  (I) h24 - WR(br, (u32)a<<(u32)imm)
+LSRI  (I) h25 - WR(br, (u32)a>>(u32)imm)
+ANDI  (I) h26 - WR(br, (u32)a&(u32)imm)
+ORI   (I) h27 - WR(br, (u32)a|(u32)imm)
+ADDI  (I) h28 - WR(br, (u32)a + sign_extend(imm))
+PREL  (P) h29 - WR(ar, RR(pc) + sign_extend(imm))
+
+LDLX  (P) h2A - WR(ar, imm & 0xFFFFF)
+LDHX  (P) h2B - WR(ar, imm & 0xFFF << 20)
+
+WRR32 (I) h2C - MW32(a + sign_extend(imm), b)
+RDR32 (I) h2D - WR(br, MR32(a + sign_extend(imm)))
+
+HLT   (R) h70 - HLT()
+ECALL (R) h71 - ECALL(a)
+SRLD  (P) h72 - if (!(RSR(3) & 1)) WR(ar, RSR(imm))
+SRWR  (P) h73 - if (!(RSR(3) & 1)) WSR(imm, RR(ar))
+DEBUG (R) h74 - (Platform dependent)
+(Those 2 cannot be implemented by simply writing SRLD & SRWR in assembly)
+INT   (S) h75 - if (imm < intcap) {
+                  WSR(4, RR(pc + 4)); WSR(5, RSR(1)); WSR(6, RSR(2));
+                  WSR(7, RSR(3));
+                  WSR(1, RSR(9 + imm*4)); WSR(2, RSR(10 + imm*4));
+                  WSR(3, RSR(11 + imm*4)); WR(pc, RSR(8 + imm*4))
+                }
+IRET  (S) h76 - if (!(RSR(3) & 1)) {
+                  WSR(1, RSR(5)); WSR(2, RSR(6)); WSR(3, RSR(7));
+                  WR(pc, RSR(4))
+                }
+
+
+Available registers:
+x0     | zero   | Always zero
+x1     | pc     | Program counter
+x2-x31 | r0-r29 | General purpose registers
+
+And available special registers:
+(intcap reflexes the amount of interrupts you can define and use)
+(On my system it's set to 16 but it may actually
+    be different on different systems)
+
+(Also, it's important to mention that you can
+    read/write into special registers
+    only when the processor is in the privileged mode
+ And you can get switch to it from the user mode only by an interrupt)
+
+(So if you want to ruin your system, disable interrupts
+    and switch to the user mode)
+
+0 | scratch        | Has no affect on the execution process.
+                     Can be used in interruption handlers to store temporal data
+1 | mm_start       | Negative offset to the memory accessable by the processor.
+2 | mm_size        | How much memory can be accessed by the processor
+3 | flags          | Some settings CPU follows
+4 | saved_mm_pc    | Set/read when an interrupt accurs/returns
+5 | saved_mm_start | Set/read when an interrupt accurs/returns
+6 | saved_mm_size  | Set/read when an interrupt accurs/returns
+7 | saved_flags    | Set/read when an interrupt accurs/returns
+
+(Let n be an interrupt number from 0 to intcap-1 inclusive)
+8  + n*4 | intn_pc       | Read when an interrupt accurs
+9  + n*4 | intn_mm_start | Read when an interrupt accurs
+10 + n*4 | intn_mm_size  | Read when an interrupt accurs
+11 + n*4 | intn_flags    | Read when an interrupt accurs

@@ -36,6 +36,13 @@ typedef double f64;
 
 #define CSIZE_FORMAT(c) ((c)/1024/1024/1024), (((c)/1024/1024)%1024), (((c)/1024)%1024), ((c)%1024)
 
+#define NONES(n) ((1<<(n))-1)
+#define SIGN_EXTEND(n, v) ((((v>>(n)-1))!=0?(NONES(32-(n))<<n):(0))|(v))
+
 u8 *read_file(const char *filename, size_t *_Nullable size);
 // Returns -1 if an error happened.
 size_t get_file_size(const char *filename);
+
+static inline u32 swap_bytes32(u32 a) {
+    return (((a) & 0xFF) << 24) | (((a >> 8) & 0xFF) << 16) | (((a >> 16) & 0xFF) << 8) | (((a >> 24) & 0xFF) << 0);
+}

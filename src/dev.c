@@ -67,53 +67,102 @@ static void uart_peek8(u32 addr, u8 *result) {
     }
 }
 
-static FILE *drive_file = NULL;
-static size_t drive_size = 0;
+#define FILES_CAPACITY 128
 
-// It's techinically should be called a "file" device.
+typedef struct {
+    int used;
+    FILE *fptr;
+    u32 size;
+} File;
+
+static File opened_files[FILES_CAPACITY] = {0};
+
+static int _drive_cbus = 0; // CPU-writable bus
+static int _drive_dbus = 0; // Device-writable bus
+
+static int drive_allocate_fd() {
+    for (int i = 0; i < FILES_CAPACITY; ++i) {
+        if (!opened_files[i].used) return i;
+    }
+    panic("All file descriptors are taken :-(", 0);
+}
+
+// Techinically it should be called a "file" device.
 static void drive_poke32(u32 addr, u32 value) {
     if (addr == 0) {
-        if (drive_file) fclose(drive_file);
-        drive_file = fopen((char *)&vm.memory[value], "rb");
+        // WARNING: Duplicated code. Keep out.
+        FILE *fptr = fopen((char *)&vm.memory[value], "rb");
+        int fd = drive_allocate_fd();
+        opened_files[fd].used = 1;
+        opened_files[fd].fptr = fptr;
+        fseek(opened_files[fd].fptr, 0, SEEK_END);
+        opened_files[fd].size = ftell(opened_files[fd].fptr);
+        fseek(opened_files[fd].fptr, 0, SEEK_SET);
+        if (opened_files[fd].size >= 0x100000000ull) {
+            fault("Tried to open file with size >=4GiB: %s\n", vm.memory[value]);
+        }
+        _drive_dbus = fd;
     }
     else if (addr == 4) {
-        if (drive_file) fclose(drive_file);
-        drive_file = fopen((char *)&vm.memory[value], "wb");
+        int fd = drive_allocate_fd();
+        opened_files[fd].used = 1;
+        opened_files[fd].fptr = fopen((char *)&vm.memory[value], "wb");
+        fseek(opened_files[fd].fptr, 0, SEEK_END);
+        opened_files[fd].size = ftell(opened_files[fd].fptr);
+        fseek(opened_files[fd].fptr, 0, SEEK_SET);
+        _drive_dbus = fd;
     }
     else if (addr == 8) {
-        if (drive_file) fclose(drive_file);
-        drive_file = NULL;
+        if (value > FILES_CAPACITY || !opened_files[value].used) {
+            _drive_dbus = 0xFFFFF001;
+            return;
+        }
+        _drive_dbus = 0;
+        fclose(opened_files[value].fptr);
+        opened_files[value].used = 0;
     }
     else if (addr == 12) {
-        drive_size = value;
+        _drive_cbus = value;
     }
     else if (addr == 16) {
-        fread(&vm.memory[value], 1, drive_size, drive_file);
+        if (value > FILES_CAPACITY || !opened_files[value].used) {
+            _drive_dbus = 0xFFFFF001;
+            return;
+        }
+        u8 buf;
+        size_t c = fread(&buf, 1, 1, opened_files[value].fptr);
+        _drive_dbus = c == 1 ? buf : 0xFFFFF000;
     }
     else if (addr == 20) {
-        fwrite(&vm.memory[value], 1, drive_size, drive_file);
+        if (value > FILES_CAPACITY || !opened_files[value].used) {
+            _drive_dbus = 0xFFFFF001;
+            return;
+        }
+        u8 buf = value;
+        size_t c = fwrite(&buf, 1, 1, opened_files[value].fptr);
+        _drive_dbus = c == 1 ? buf : 0xFFFFF000;
     }
     else if (addr == 24) {
-        fseek(drive_file, value, SEEK_SET);
+        if (value > FILES_CAPACITY || !opened_files[value].used) {
+            _drive_dbus = 0xFFFFF001;
+            return;
+        }
+        _drive_dbus = opened_files[value].size;
+    }
+    else if (addr == 28) {
+        if (value > FILES_CAPACITY || !opened_files[value].used) {
+            _drive_dbus = 0xFFFFF001;
+            return;
+        }
+        fseek(opened_files[value].fptr, _drive_cbus, SEEK_SET);
+        _drive_cbus = 0;
     }
 }
 
 static void drive_peek32(u32 addr, u32 *result) {
-    if (!drive_file) {
-        *result = 0;
-        return;
-    }
-    if (addr == 0) {
-        *result = drive_file != NULL; // Did we open the file successfully?
-    }
-    else if (addr == 24) {
-        *result = ftell(drive_file);
-    }
-    else if (addr == 28) {
-        size_t c = ftell(drive_file);
-        fseek(drive_file, 0, SEEK_END);
-        *result = ftell(drive_file);
-        fseek(drive_file, c, SEEK_SET);
+    if (addr == 12) {
+        *result = _drive_dbus;
+        _drive_dbus = 0;
     }
 }
 
@@ -121,10 +170,7 @@ extern bool is_screen_initialized;
 extern SDL_Renderer *screen_ren;
 extern SDL_Window *screen_win;
 extern SDL_Texture *screen_tex;
-extern u32 screen_bufa[16 * 16];
-extern u32 screen_bufb[16 * 16];
-extern int screen_bufx, screen_bufy;
-extern int screen_command;
+extern uint32_t screen_buf[WIDTH * HEIGHT];
 
 #define SDL_WRAP(msg, ...) do { \
     if ((__VA_ARGS__)) {\
@@ -134,42 +180,40 @@ extern int screen_command;
 
 static void scr_poke32(u32 addr, u32 value) {
     if (addr == 0 && !is_screen_initialized) {
-        u16 w = value >> 16;
-        u16 h = value;
         SDL_WRAP("Failed to initialize SDL: %s\n", SDL_Init(SDL_INIT_VIDEO) < 0);
 
-        screen_win = SDL_CreateWindow("UCES", w, h, 0);
-        SDL_WRAP("Failed to open %d x %d window: %s\n", w, h, !screen_win);
+        screen_win = SDL_CreateWindow("UCES Emulator", WIDTH, HEIGHT, 0);
+        SDL_WRAP("Failed to open %d x %d window: %s\n", WIDTH, HEIGHT, !screen_win);
 
         screen_ren = SDL_CreateRenderer(screen_win, NULL);
 
         SDL_WRAP("Failed to create renderer: %s\n", !screen_ren);
 
-        screen_tex = SDL_CreateTexture(screen_ren, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, w, h);
+        screen_tex = SDL_CreateTexture(screen_ren, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, WIDTH, HEIGHT);
 
         SDL_WRAP("Failed to create texture: %s\n", !screen_tex);
         is_screen_initialized = true;
     }
     else if (addr == 4) {
-        u16 x = value >> 16;
-        u16 y = value;
-        screen_bufx = x;
-        screen_bufy = y;
-        memcpy(screen_bufb, screen_bufa, 16 * 16 * 4);
-        screen_command = 1;
+        SDL_SetRenderDrawColor(screen_ren, 0, 0, 0, 255);
+        SDL_RenderClear(screen_ren);
+        SDL_Rect rect = (SDL_Rect) {0, 0, WIDTH, HEIGHT};
+        SDL_UpdateTexture(screen_tex, &rect, screen_buf, WIDTH * 4);
+        SDL_RenderTexture(screen_ren, screen_tex, NULL, NULL);
+        SDL_RenderPresent(screen_ren);
     }
-    else if (addr == 8) {
-        for (int i = 0; i < 16 * 16; ++i) {
-            screen_bufa[i] = value;
-        }
-    }
-    else if (addr == 16) {
-        memcpy(screen_bufa, &vm.memory[value], 16 * 16 * 4);
+    else if (addr <= 8 + sizeof(screen_buf)) {
+        screen_buf[(addr - 8) / 4] = swap_bytes32(value) | 0x000000FF;
     }
 }
 
 static void scr_peek32(u32 addr, u32 *result) {
-
+    if (addr < 8) {
+        *result = 0;
+    }
+    else if (addr <= 8 + sizeof(screen_buf)) {
+        *result = swap_bytes32(screen_buf[(addr - 8) / 4]) & 0xFFFFFF;
+    }
 }
 
 static Dev uart_device = {
@@ -198,7 +242,7 @@ static Dev scr_device = {
     scr_peek32,
     0x158BF2AD,
     0x7FE00040,
-    0x7FE00500,
+    0x80184048, // Depends on WIDTH & HEIGHT
     1
 };
 

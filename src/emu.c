@@ -10,10 +10,7 @@ bool is_screen_initialized = false;
 SDL_Renderer *screen_ren;
 SDL_Window *screen_win;
 SDL_Texture *screen_tex;
-u32 screen_bufa[16 * 16] = {0};
-u32 screen_bufb[16 * 16] = {0};
-int screen_bufx = 0, screen_bufy = 0;
-int screen_command = 0;
+uint32_t screen_buf[WIDTH * HEIGHT];
 VM vm;
 
 void usage(char *prog) {
@@ -40,6 +37,10 @@ int main(int argc, char **argv) {
     vm.memory = calloc(1, MEMSIZE);
     vm.memory_size = MEMSIZE;
     vm.registers[1] = STACK_START;
+    vm.sreg.r.mm_start = 0;
+    vm.sreg.r.mm_size = 0xFFFFFFFF;
+    vm.sreg.array[3] = 0; // flags
+    memset(vm.sreg.r.interruptions, 0, sizeof(vm.sreg.r.interruptions));
     memcpy(vm.memory, program, program_size);
     free(program);
     int status;
@@ -58,15 +59,6 @@ int main(int argc, char **argv) {
                         break;
                 }
             }
-            SDL_SetRenderDrawColor(screen_ren, 0, 0, 0, 255);
-            SDL_RenderClear(screen_ren);
-            if (screen_command) {
-                SDL_Rect rect = (SDL_Rect) {screen_bufx, screen_bufy, 16, 16};
-                SDL_UpdateTexture(screen_tex, &rect, screen_bufb, 16 * 4);
-                screen_command = 0;
-            }
-            SDL_RenderTexture(screen_ren, screen_tex, NULL, NULL);
-            SDL_RenderPresent(screen_ren);
         }
         for (int i = 0; i < 128; ++i) {
             if (DBG >= 3) {
@@ -77,10 +69,7 @@ int main(int argc, char **argv) {
             status = cpu_tick();
             if (DBG >= 4) {
                 fprintf(stderr, "[DEBUG] Status: %d\n", status);
-                fprintf(stderr, "[DEBUG] Registers:\n");
-                for (int i = 0; i < 32; ++i) {
-                    fprintf(stderr, "  x%-2d %-4s: 0x%08X\n", i, regnames[i], read_register(i));
-                }
+                dump();
             }
             if (DBG >= 5) {
                 fprintf(stderr, "[DEBUG] Press Enter to continue\n");

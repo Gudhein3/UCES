@@ -30,7 +30,6 @@ typedef double f64;
 #define MIB(m, b) KIB((m)*1024,b)
 #define GIB(g, b) MIB((g)*1024,b)
 #define MEMSIZE MIB(12, 0)
-#define STACK_START (MEMSIZE-MIB(1, 0))
 
 #define CSize_Fmt "%uGiB%uMib%uKiB%uB"
 

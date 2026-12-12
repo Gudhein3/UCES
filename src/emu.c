@@ -36,7 +36,6 @@ int main(int argc, char **argv) {
     if (program_size > MEMSIZE) panic("Program too big:\n\tProgram size is {"CSize_Fmt"}, while Memory size is {"CSize_Fmt"}", CSIZE_FORMAT(program_size), CSIZE_FORMAT(MEMSIZE));
     vm.memory = calloc(1, MEMSIZE);
     vm.memory_size = MEMSIZE;
-    vm.registers[1] = STACK_START;
     vm.sreg.r.mm_start = 0;
     vm.sreg.r.mm_size = 0xFFFFFFFF;
     vm.sreg.array[3] = 0; // flags

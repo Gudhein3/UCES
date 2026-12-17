@@ -113,7 +113,7 @@ ECALL (R) h71 - ECALL(a)
 SRLD  (P) h72 - if (!(RSR(3) & 1)) WR(ar, RSR(imm))
 SRWR  (P) h73 - if (!(RSR(3) & 1)) WSR(imm, RR(ar))
 DEBUG (R) h74 - (Platform dependent)
-(Those 2 cannot be implemented by simply writing SRLD & SRWR in assembly)
+(Those 2 cannot be implemented by directly writing SRLD & SRWR in assembly)
 INT   (S) h75 - if (imm < intcap) {
                   WSR(4, RR(pc + 4)); WSR(5, RSR(1)); WSR(6, RSR(2));
                   WSR(7, RSR(3));
@@ -126,6 +126,7 @@ IRET  (S) h76 - if (!(RSR(3) & 1)) {
                 }
 
 
+(TODO: This table ignores the ABI)
 Available registers:
 x0     | zero   | Always zero
 x1     | pc     | Program counter

@@ -1,0 +1,2 @@
+#!/usr/bin/bash
+uasm asm $1 /dev/stdout | uemu /dev/stdin

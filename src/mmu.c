@@ -2,8 +2,8 @@
 #include "dev.h"
 #include "cpu.h"
 
-
 u8 PEEK8(u32 addr) {
+    Prof_Begin(read8);
     for (size_t i = 0; i < sizeof(devices)/sizeof(*devices); ++i) {
         if (!devices[i]->_mapped || addr < devices[i]->_mapping_from \
             || addr+3 > devices[i]->_mapping_to)
@@ -11,16 +11,17 @@ u8 PEEK8(u32 addr) {
         if (devices[i]->peek8) {
             u8 b;
             devices[i]->peek8(addr-devices[i]->_mapping_from, &b);
+            Prof_End;
             return b;
         }
         else if (devices[i]->peek32) {
             u32 b;
             devices[i]->peek32(addr-devices[i]->_mapping_from, &b);
+            Prof_End;
             return b;
         }
         else {
-            fprintf(stderr, "Something is wrong with the device %08X\n", devices[i]->udid);
-            abort();
+            fault("Something is wrong with the device %08X\n", devices[i]->udid);
         }
     }
     fault("Memory address %08X doesn't belong to any device", addr);
@@ -33,6 +34,7 @@ u16 PEEK16(u32 addr) {
 }
 
 u32 PEEK32(u32 addr) {
+    Prof_Begin(read32);
     if (addr+3 < addr) // Avoid overflows.
         fault("Invalid memory address: %08X: Overflow", addr);
     for (size_t i = 0; i < sizeof(devices)/sizeof(*devices); ++i) {
@@ -42,6 +44,7 @@ u32 PEEK32(u32 addr) {
         if (devices[i]->peek32) {
             u32 b;
             devices[i]->peek32(addr-devices[i]->_mapping_from, &b);
+            Prof_End;
             return b;
         }
         else if (devices[i]->peek8) {
@@ -55,11 +58,11 @@ u32 PEEK32(u32 addr) {
             c |= b << 16;
             devices[i]->peek8(addr + 3 - devices[i]->_mapping_from, &b);
             c |= b << 24;
+            Prof_End;
             return c;
         }
         else {
-            fprintf(stderr, "Something is wrong with the device %08X\n", devices[i]->udid);
-            abort();
+            fault("Something is wrong with the device %08X\n", devices[i]->udid);
         }
     }
     fault("Memory address %08X doesn't belong to any device", addr);
@@ -76,6 +79,7 @@ u32 PEEKS16(u32 addr) {
 void POKE32(u32 addr, u32 b);
 
 void POKE8(u32 addr, u8 b) {
+    Prof_Begin(write8);
     for (size_t i = 0; i < sizeof(devices)/sizeof(*devices); ++i) {
         if (!devices[i]->_mapped || addr < devices[i]->_mapping_from \
             || addr+3 > devices[i]->_mapping_to)
@@ -93,6 +97,7 @@ void POKE8(u32 addr, u8 b) {
             fprintf(stderr, "Something is wrong with the device %08X\n", devices[i]->udid);
             abort();
         }
+        Prof_End;
         return;
     }
     fault("Memory address %08X doesn't belong to any device", addr);
@@ -106,6 +111,7 @@ void POKE16(u32 addr, u16 b) {
 }
 
 void POKE32(u32 addr, u32 b) {
+    Prof_Begin(write32);
     if (addr+3 < addr) // Avoid overflows.
         fault("Invalid memory address: %08X: Overflow", addr);
     for (size_t i = 0; i < sizeof(devices)/sizeof(*devices); ++i) {
@@ -125,6 +131,7 @@ void POKE32(u32 addr, u32 b) {
             fprintf(stderr, "Something is wrong with the device %08X\n", devices[i]->udid);
             abort();
         }
+        Prof_End;
         return;
     }
     fault("Memory address %08X doesn't belong to any device", addr);

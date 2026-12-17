@@ -283,17 +283,7 @@ define_instruction(debug)
 
 define_instruction(int)
     // printf("int!");
-    u32 imm = inst.s.imm;
-    if (imm < INTERRUPTIONS_CAPACITY) {
-        vm.sreg.r.saved_pc = RR(1) + 4;
-        vm.sreg.r.saved_mm_start = vm.sreg.r.mm_start;
-        vm.sreg.r.saved_mm_size  = vm.sreg.r.mm_size;
-        vm.sreg.r.saved_flags    = vm.sreg.array[3];
-        vm.sreg.r.mm_start       = vm.sreg.r.interruptions[1 + imm * 4];
-        vm.sreg.r.mm_size        = vm.sreg.r.interruptions[2 + imm * 4];
-        vm.sreg.array[3]         = vm.sreg.r.interruptions[3 + imm * 4];
-        WR(1, vm.sreg.r.interruptions[0 + imm * 4]);
-    }
+    cpu_int(inst.s.imm);
     return 0;
 }
 
@@ -301,6 +291,7 @@ define_instruction(iret)
     if (!vm.sreg.r.flags.user) {
         vm.sreg.r.mm_start = vm.sreg.r.saved_mm_start;
         vm.sreg.r.mm_size  = vm.sreg.r.saved_mm_size;
+        // Not vm.sreg.r.flags because it's of type CPUFlags, and we cannot magically assign a u32 value to it.
         vm.sreg.array[3]   = vm.sreg.r.saved_flags;
         WR(1, vm.sreg.r.saved_pc);
     }

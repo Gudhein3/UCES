@@ -6,7 +6,12 @@
 typedef enum {
     EIS_HALT = 1<<0,
     EIS_OVPC = 1<<1,
+    EIS_BOND = 1<<2,
 } EIS;
+
+enum {
+    EXPT_BOUND = 0,
+};
 
 #define INTERRUPTIONS_CAPACITY 16
 
@@ -40,7 +45,6 @@ extern VM vm;
 
 void dump();
 #define fault(fmt, ...) do {dump(); fprintf(stderr, "fault " __FILE__ "," __STR(__LINE__) ": " fmt"\n", __VA_ARGS__); abort();} while(0)
-#define panic(fmt, ...) do {fprintf(stderr, "panic " __FILE__ "," __STR(__LINE__) ": " fmt"\n", __VA_ARGS__); abort();} while(0)
 
 typedef enum {
     OP_ADD   = 0x00,
@@ -140,7 +144,8 @@ void write_registerl(u8 r, u32 d);
 void write_registerh(u8 r, u32 d);
 
 Instruction fetch_instruction(u32 pc);
+int cpu_int(int intno);
 int cpu_tick();
-
+int cpu_run(int count);
 
 #endif // _CPU_INCLUDE

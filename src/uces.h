@@ -3,12 +3,17 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "../iprof-nogl/prof.h"
 
 #define _Nullable
 
 // You can specify DBG when building via compiler flag "-DDBG={XXX}"
 #ifndef DBG
 #define DBG 1
+#endif
+
+#ifndef PROF
+#define PROF 0
 #endif
 
 typedef uint8_t  u8;
@@ -32,6 +37,8 @@ typedef double f64;
 #define MEMSIZE MIB(12, 0)
 
 #define CSize_Fmt "%uGiB%uMib%uKiB%uB"
+#define panic(fmt, ...) do {fprintf(stderr, "panic " __FILE__ "," __STR(__LINE__) ": " fmt"\n", __VA_ARGS__); abort();} while(0)
+#define warning(fmt, ...) do {fprintf(stderr, "warning " __FILE__ "," __STR(__LINE__) ": " fmt"\n", __VA_ARGS__);} while(0)
 
 #define CSIZE_FORMAT(c) ((c)/1024/1024/1024), (((c)/1024/1024)%1024), (((c)/1024)%1024), ((c)%1024)
 
@@ -41,6 +48,7 @@ typedef double f64;
 u8 *read_file(const char *filename, size_t *_Nullable size);
 // Returns -1 if an error happened.
 size_t get_file_size(const char *filename);
+u64 get_nanoseconds();
 
 static inline u32 swap_bytes32(u32 a) {
     return (((a) & 0xFF) << 24) | (((a >> 8) & 0xFF) << 16) | (((a >> 16) & 0xFF) << 8) | (((a >> 24) & 0xFF) << 0);

@@ -29,3 +29,13 @@ size_t get_file_size(const char *filename) {
     fclose(fptr);
     return size;
 }
+
+// TODO: Linux-specific
+#define __USE_POSIX199309
+#include <time.h>
+
+u64 get_nanoseconds() {
+    struct timespec tp;
+    clock_gettime(CLOCK_REALTIME, &tp);
+    return (u64)tp.tv_sec * (u64)1000000000 + (u64)tp.tv_nsec;
+}

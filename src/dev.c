@@ -178,10 +178,13 @@ extern uint32_t screen_buf[WIDTH * HEIGHT];
         exit(1); \
     }} while(0)
 
+#define RAMFB_BASE 24
+
+void process_sdl_events();
+
 static void scr_poke32(u32 addr, u32 value) {
     if (addr == 0 && !is_screen_initialized) {
         SDL_WRAP("Failed to initialize SDL: %s\n", SDL_Init(SDL_INIT_VIDEO) < 0);
-
         screen_win = SDL_CreateWindow("UCES Emulator", WIDTH, HEIGHT, 0);
         SDL_WRAP("Failed to open %d x %d window: %s\n", WIDTH, HEIGHT, !screen_win);
 
@@ -201,18 +204,39 @@ static void scr_poke32(u32 addr, u32 value) {
         SDL_UpdateTexture(screen_tex, &rect, screen_buf, WIDTH * 4);
         SDL_RenderTexture(screen_ren, screen_tex, NULL, NULL);
         SDL_RenderPresent(screen_ren);
+        process_sdl_events();
     }
-    else if (addr <= 8 + sizeof(screen_buf)) {
-        screen_buf[(addr - 8) / 4] = swap_bytes32(value) | 0x000000FF;
+    else if (addr < RAMFB_BASE) {
+    }
+    else if (addr <= RAMFB_BASE + sizeof(screen_buf)) {
+        screen_buf[(addr - RAMFB_BASE) / 4] = swap_bytes32(value) | 0x000000FF;
     }
 }
 
 static void scr_peek32(u32 addr, u32 *result) {
-    if (addr < 8) {
+    float mousex, mousey;
+    SDL_MouseButtonFlags mousebtn;
+    if (addr == 8) {
+        mousebtn = SDL_GetMouseState(&mousex, NULL);
+        *result = mousex;
+    }
+    else if (addr == 12) {
+        mousebtn = SDL_GetMouseState(NULL, &mousey);
+        *result = mousey;
+    }
+    else if (addr == 16) {
+        mousebtn = SDL_GetMouseState(NULL, NULL);
+        u32 flags = 0;
+        if (mousebtn & SDL_BUTTON_LMASK) flags |= 1;
+        if (mousebtn & SDL_BUTTON_MMASK) flags |= 2;
+        if (mousebtn & SDL_BUTTON_RMASK) flags |= 4;
+        *result = flags;
+    }
+    else if (addr < RAMFB_BASE) {
         *result = 0;
     }
-    else if (addr <= 8 + sizeof(screen_buf)) {
-        *result = swap_bytes32(screen_buf[(addr - 8) / 4]) & 0xFFFFFF;
+    else if (addr <= RAMFB_BASE + sizeof(screen_buf)) {
+        *result = swap_bytes32(screen_buf[(addr - RAMFB_BASE) / 4]) & 0xFFFFFF;
     }
 }
 

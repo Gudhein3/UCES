@@ -79,6 +79,7 @@ AsmInst asm_instructions[] = { // Terminated with (AsmInst) {0, 0, NULL}
 #undef panic
 #define panic(fmt, ...) do {fprintf(stderr, "%s:%d:\x1b[31mPanic at \""__FILE__":"__STR(__LINE__)"\" \x1b[0m: "fmt"\n", prop.srcfile, prop.lineno, __VA_ARGS__); abort();} while(0)
 
+#undef warning
 #define warning(fmt, ...) do {fprintf(stderr, "%s:%d:\x1b[33mWarning at \""__FILE__":"__STR(__LINE__)"\" \x1b[0m: "fmt"\n", prop.srcfile, prop.lineno, __VA_ARGS__); } while(0)
 
 int parse_symbols(SymbolTable *table, const char *fn, u8 *data, size_t size) {

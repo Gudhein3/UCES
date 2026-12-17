@@ -1,3 +1,5 @@
+.ld #hA00000 sp
+
 ldlx 1 r1
 ldlx 1 r2
 
@@ -26,7 +28,8 @@ loop:
   cmp r1 r3 r3
   tsbi r3 7 r3
   .ld loop r4
-  mvo r3 r4 pc
+  ; mvo r3 r4 pc
+  mv r4 pc
   hlt
 
 .inc tests/std.ubc
